@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>逐单 · 两表核对</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f3f5f2;--ink:#183b36;--muted:#546b66;--line:#dce5e0;--accent:#006855;--warn:#a3451b;--font:system-ui,"Microsoft YaHei",sans-serif}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 var(--font)}
+main{max-width:1136px;margin:auto;padding:0 32px 48px}
+header,nav,.between,.tools,.group,.choices,summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.between,nav{justify-content:space-between}
+header{padding:24px 0;border-bottom:1px solid #cad7d1;margin-bottom:28px}
+.brand{font-weight:750;letter-spacing:.06em;font-size:20px}
+.logo{display:inline-flex;width:34px;height:34px;align-items:center;justify-content:center;vertical-align:middle;background:var(--accent);color:white;border-radius:10px;margin-right:10px}
+small,.sub,footer{font-size:13px;color:var(--muted)}
+small{font-weight:500;letter-spacing:0}
+.lock{color:var(--accent);font-size:14px;display:flex;gap:6px;align-items:center}
+svg{vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:clamp(25px,3.2vw,36px);line-height:1.3;letter-spacing:-.02em;margin:4px 0 7px}
+h2{font-size:19px;margin:0}
+p{margin:5px 0 12px}
+.kicker{font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.09em}
+button,.btn,select,input{color:inherit;font:inherit}
+button,.btn{padding:8px 15px;border-radius:9px;border:1px solid #c7d5ce;background:#fff;cursor:pointer;font-weight:550;font-size:14px}
+button:hover,.btn:hover{background:#e8f1ec}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e6a238;outline-offset:2px}
+.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.primary:hover{background:#004c41}
+button:disabled{opacity:.55;cursor:default}
+#banner{font-size:15px;color:var(--muted);margin:0}
+section,details{background:white;border:1px solid var(--line);border-radius:16px;margin-top:20px}
+details{padding:14px 21px}
+summary{cursor:pointer;font-size:15px;font-weight:600;justify-content:space-between;list-style:none}
+summary:after{content:'＋';color:var(--accent);font-size:20px}
+details[open] summary:after{content:'−'}
+summary::-webkit-details-marker{display:none}
+#inputs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0}
+fieldset{min-width:0;padding:14px;border:1px solid var(--line);border-radius:10px}
+legend{font-weight:600}
+input[type=file]{width:100%;font-size:14px}
+input[type=file]::file-selector-button{border:0;border-radius:7px;padding:7px 10px;margin-right:12px;background:#e9f3ef;color:var(--accent);font:inherit;cursor:pointer}
+.choices{margin-top:12px}
+.choices label{flex:1;min-width:100px;font-size:13px}
+select,input[type=search]{padding:7px;border:1px solid #c8d6ce;border-radius:7px;background:white}
+select{display:block;width:100%}
+#error{color:#9d3512;font-weight:600;margin-top:10px}
+#error:empty{display:none}
+#stats{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;overflow:hidden;background:#103f38;color:white;border:0}
+#stats>div{padding:21px 24px;min-width:0;border-right:1px solid #ffffff20}
+#stats>div:last-child{border:0;background:#1e534a}
+#stats b{display:block;font:600 clamp(24px,3vw,33px)/1.55 var(--font);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#stats small{display:block;color:#c0d8d1;overflow-wrap:anywhere}
+#stats strong{color:#ffe2a8;font-weight:650}
+#panel{overflow:hidden}
+nav{padding:19px 22px 15px}
+.group{gap:4px}
+.tabs{border-radius:9px;background:var(--paper);padding:3px}
+.tabs button{border:0;background:none;font-size:13px;padding:6px 12px;color:var(--muted)}
+.tabs button[aria-pressed=true]{background:white;color:var(--ink);box-shadow:0 1px 4px #0002}
+input[type=search]{min-width:0;width:152px;font-size:14px}
+.tablebox{overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:13px 16px;border-block:1px solid #e6ebe7}
+th{background:#f9faf8;font-size:13px;font-weight:500;color:var(--muted)}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+td:first-child,th:first-child{padding-left:22px}
+td:last-child,th:last-child{padding-right:22px}
+td:first-child{font-family:Consolas,monospace;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere;max-width:235px}
+tbody tr:hover{background:#f9fcf9}
+.flag{padding:4px 9px;border-radius:6px;font-size:13px;font-weight:600;background:#fff0e4;color:var(--warn)}
+.same{background:#e1f3ea;color:#116047}
+.review{background:#edeefa;color:#514882}
+.diff{font-weight:650;color:var(--warn)}
+#note{padding:13px 22px 16px;font-size:13px;color:var(--muted);background:#fcfdfc}
+footer{margin:20px 2px}
+footer p{margin:3px 0}
+[hidden]{display:none!important}
+@media(max-width:800px){main{padding:0 16px 28px}header{margin-bottom:18px;padding:16px 0}#stats{grid-template-columns:1fr 1fr}#stats>div{padding:15px 18px;border-bottom:1px solid #ffffff20}#inputs{grid-template-columns:1fr}nav{padding:14px}th,td{padding:10px 12px}h1{margin-top:8px}.tools{gap:8px}.brand small{display:none}summary small{display:none}#query{width:100%}.tools{width:100%}.tablebox{max-height:480px}}
+@media print{body,main{background:white;margin:0;padding:0}details,.tools,button,.lock{display:none}#stats,#stats>div:last-child{background:white;color:#222}#stats small,#stats strong{color:#222}#stats>div{padding:10px}#stats b{font-size:19px}td,th{font-size:11px;padding:5px}tr{break-inside:avoid}.tablebox{overflow:visible;max-height:none}}
+</style>
+<main>
+<header>
+<div class="brand"><span class="logo"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6 2.6 2.6L11 4m3 3h6M4 15l2.6 2.6L11 13m3 3h6"/></svg></span>逐单　<small>订单与结算核对</small></div>
+<div class="lock"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>本机处理 · 无需联网</div>
+</header>
+<div class="between">
+<div aria-live="polite"><div class="kicker" id="tag">示例数据</div><h1 id="headline">逐笔核对订单和结算金额</h1><p id="banner">载入示例中…</p></div>
+<div class="group"><button id="demo">恢复示例</button><button class="primary" id="choose">导入两张表</button></div>
+</div>
+<details id="upload">
+<summary><span>选择文件，指定单号和金额列　<small>UTF-8 CSV 或 TSV</small></span></summary>
+<p class="sub">从 Excel 或 WPS 另存为 CSV UTF-8。首行为表头，保留订单号前导零，使用相同币种和金额口径。仅选本机文件，每表最多 2 MB、10,000 行。<br>金额按元输入，最多两位小数，退款用负数。支持带双引号的千分位金额。不执行单元格公式。</p>
+<div id="inputs">
+<fieldset><legend>A　订单表</legend><input type="file" id="fa" aria-label="订单文件" accept=".csv,.tsv,.txt"><div class="choices"><label>订单号<select id="ka"></select></label><label>应收金额<select id="ma"></select></label></div></fieldset>
+<fieldset><legend>B　结算表</legend><input type="file" id="fb" aria-label="结算文件" accept=".csv,.tsv,.txt"><div class="choices"><label>关联单号<select id="kb"></select></label><label>实收金额<select id="mb"></select></label></div></fieldset>
+</div>
+<div class="between"><button id="sampleFiles">下载两表示例 CSV</button><button class="primary" disabled id="run">开始核对</button></div>
+<div role="alert" id="error"></div>
+</details>
+<div id="report" hidden>
+<section id="stats" aria-label="核对汇总">
+<div><span>应收合计</span><b id="sumA"></b><small id="ca"></small></div>
+<div><span>实收合计</span><b id="sumB"></b><small id="cb"></small></div>
+<div><span>实收减应收</span><b id="net"></b><small id="balance"></small></div>
+<div><span>待复核单号</span><b><strong id="count"></strong></b><small id="breakdown"></small></div>
+</section>
+<section id="panel">
+<nav><h2>逐单明细</h2><div class="tools">
+<div class="group tabs" aria-label="显示范围"><button id="only" aria-pressed="true">待复核</button><button id="all" aria-pressed="false">全部</button></div>
+<input type="search" id="query" aria-label="查找订单号" placeholder="查找订单号">
+<button id="save" class="primary">导出筛选结果</button>
+</div></nav>
+<div class="tablebox" tabindex="0" role="region" aria-label="核对明细，可横向滚动">
+<table><thead><tr><th>订单号</th><th>核对结果</th><th>应收 / 元</th><th>实收 / 元</th><th>差额 / 元</th><th>订单行</th><th>结算行</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+<div id="note" aria-live="polite"></div>
+</section>
+</div>
+<footer><p>按单号精确关联，仅去掉首尾空白。单边缺失按 0 计差额。同一单号多行会合计并强制标记，需核实是分次结算还是重复记账。</p>
+<p>行号从源文件首行开始计数，表头为第 1 行。核对结果用于辅助复核，差额不等同损失。下载的明细包含单号，请妥善保存。</p></footer>
+<noscript>请在允许 JavaScript 的现代浏览器中打开本地文件。</noscript>
+</main>
+<script id="engine">
+'use strict';
+const demoA = '订单号,应收金额\n0001,119.80\n0002,89.00\n0003,112.50\n0004,49.90\n0006,20.00\n0006,30.00\n0007,-19.90\n0008,66.70';
+const demoB = '关联单号,实收金额\n0001,119.80\n0003,132.50\n0002,69.00\n0005,49.90\n0006,50.00\n0007,-19.90\n0008,66.70';
+function readTable(input) {
+  const s=input.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+  if (s.includes('\0')) throw Error('请转存为 UTF-8 编码的文本文件。');
+  let sep=',', quote=false;
+  for (let i=0;i<s.length;i++){
+    if(s[i]==='"')quote=!quote;
+    if(!quote && s[i]==='\n')break;
+    if(!quote && (s[i]===','||s[i]==='\t')){sep=s[i];break}
+  }
+  const rows=[];
+  let data=[],cell='',state=0,line=1,start=1;
+  function endCell(){
+    data.push(cell);
+    if(data.length>120)throw Error('最多支持 120 列。');
+    cell='';state=0;
+  }
+  function endRow(){
+    endCell();
+    if(data.length!==1 || data[0].trim()!==''){
+      if(rows.length && data.length!==rows[0].data.length)throw Error('第 '+start+' 行的列数与表头不同。');
+      rows.push({data,line:start});
+      if(rows.length>10001)throw Error('请将数据拆为每表 10,000 行以内。');
+    }
+    data=[];start=++line;
+  }
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(state===1){
+      if(c==='"'){
+        if(s[i+1]==='"'){cell+='"';i++}else state=2;
+      }else{if(c==='\n')line++;cell+=c}
+    }else if(c===sep)endCell();
+    else if(c==='\n')endRow();
+    else if(state===2)throw Error('第 '+line+' 行双引号后有多余内容。');
+    else if(c==='"'){
+      if(cell.length)throw Error('第 '+line+' 行双引号位置错误。');
+      state=1;
+    }else cell+=c;
+  }
+  if(state===1)throw Error('第 '+start+' 行有未闭合的双引号。');
+  if(cell.length || data.length || state===2)endRow();
+  if(rows.length<2 || rows[0].data.length<2)throw Error('至少需要两列表头和一行数据。');
+  const header=rows.shift().data.map(x=>x.trim());
+  if(header.some(x=>!x||x.length>100)||new Set(header).size!==header.length)throw Error('请使用不重复的非空表头，每项限 100 字。');
+  return {header,rows};
+}
+function cents(value,where='金额'){
+  const clean=value.trim();
+  const m=/^([+-]?)(?:[¥￥])?(\d{1,12}|\d{1,3}(?:,\d{3}){1,3})(?:\.(\d{1,2}))?$/.exec(clean);
+  if(!m)throw Error(where+' 金额无效。请用小数点，整数限 12 位，最多两位小数。');
+  return (m[1]==='-'?-1n:1n)*(BigInt(m[2].replaceAll(',',''))*100n+BigInt((m[3]||'').padEnd(2,'0')));
+}
+function money(v,sign=false){
+  const a=v<0n?-v:v;
+  return (v<0n?'-':sign&&v>0n?'+':'')+String(a/100n)+'.'+String(a%100n).padStart(2,'0');
+}
+function reconcile(left,right,cols=[0,1,0,1]){
+  const map=new Map(), total=[0n,0n];
+  [left,right].forEach((table,side)=>{
+    const key=cols[2*side], amount=cols[2*side+1], source=side?'结算表':'订单表';
+    if(key===amount||![key,amount].every(x=>Number.isInteger(x)&&x>=0&&x<table.header.length))throw Error(source+'请分别选择单号列和金额列。');
+    for(const {data,line} of table.rows){
+      const id=data[key].trim(), where=source+'第 '+line+' 行';
+      if(!id||id.length>100||/[\x00-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/u.test(id))throw Error(where+'单号为空、过长或含控制字符。');
+      if(/^[+-]?\d+(\.\d+)?e[+-]?\d+$/i.test(id))throw Error(where+'单号疑似科学计数法，请从原始系统按文本导出。');
+      const n=cents(data[amount],where);
+      if(!map.has(id))map.set(id,{id,v:[0n,0n],lines:[[],[]]});
+      const entry=map.get(id);
+      entry.v[side]+=n;entry.lines[side].push(line);total[side]+=n;
+    }
+  });
+  let missing=0,multi=0,diff=0;
+  const items=Array.from(map.values(),e=>{
+    const [a,b]=e.lines, delta=e.v[1]-e.v[0], labels=[];
+    if(!a.length||!b.length){labels.push(a.length?'仅订单表':'仅结算表');missing++}
+    else if(delta!==0n){labels.push(delta>0n?'实收偏高':'实收偏低');diff++}
+    if(a.length>1||b.length>1){labels.push('同号多行');multi++}
+    return {...e,delta,review:labels.length>0,label:labels.join(' · ')||'一致'};
+  });
+  return {items,total,diff,missing,multi,count:items.filter(e=>e.review).length};
+}
+function reportText(data){
+  const quote=v=>'"'+String(v).replaceAll('"','""')+'"';
+  const rows=[['订单号（文本）','核对结果','应收（元）','实收（元）','差额（元）','订单行','结算行']];
+  for(const e of data){
+    // Excel-style text marker preserves the ID as data, including formula-like input.
+    rows.push(["'"+e.id,e.label,...e.v.map((n,i)=>e.lines[i].length?money(n):''),money(e.delta),...e.lines.map(a=>a.join(' / '))]);
+  }
+  return rows.map(r=>r.map(quote).join(',')).join('\r\n');
+}
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), set=(id,s)=>$(id).textContent=s;
+const state={a:null,b:null,rev:0,only:true,rows:[],result:null};
+function download(data,file){
+  const blob=new Blob(['\uFEFF',data],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),12000);
+}
+function clearReport(){
+  state.rows=[];state.result=null;$('report').hidden=true;$('rows').replaceChildren();
+  set('tag','本机文件');set('headline','选择两张表，确认对应列');set('banner','旧结果已清除，确认后重新核对。');
+  set('error','');
+}
+function render(){
+  const q=$('query').value.trim(), res=state.result;
+  if(!res)return;
+  state.rows=res.items.filter(e=>(!state.only||e.review)&&e.id.includes(q));
+  $('only').setAttribute('aria-pressed',String(state.only));$('all').setAttribute('aria-pressed',String(!state.only));
+  const out=document.createDocumentFragment();
+  for(const e of state.rows.slice(0,150)){
+    const tr=document.createElement('tr');
+    const values=[e.id,e.label,...e.v.map((v,i)=>e.lines[i].length?money(v):'—'),money(e.delta,true),...e.lines.map(x=>x.join(', ')||'—')];
+    values.forEach((v,i)=>{
+      const td=document.createElement('td');
+      if(i===1){
+        const flag=document.createElement('span');
+        flag.className='flag '+(!e.review?'same':e.delta===0n?'review':'');
+        flag.textContent=v;td.append(flag);
+      }else if(i>=5&&v.length>20){
+        td.textContent=v.slice(0,17)+'…';td.title=v;
+      }else td.textContent=v;
+      if(i===4&&e.delta!==0n)td.className='diff';
+      tr.append(td);
+    });
+    out.append(tr);
+  }
+  $('rows').replaceChildren(out);$('save').disabled=!state.rows.length;
+  set('note',state.rows.length?'筛选出 '+state.rows.length+' 个单号'+(state.rows.length>150?'，仅预览前 150 个':'')+'。导出包含筛选后的全部明细。单号前加英文单引号，防止被表格软件当作公式。':'未找到符合条件的记录。可切换“全部”或清除搜索。');
+}
+function show(a,b,cols,demo){
+  const r=reconcile(a,b,cols), [x,y]=r.total, n=r.count;
+  state.result=r;state.only=n>0;$('query').value='';set('error','');
+  set('tag',demo?'示例数据　/　虚构订单':'本机文件　/　核对完成');
+  set('headline',n===0?'全部单号逐笔一致':x===y?'总额相同，仍有 '+n+' 个单号待复核':'总额有差异，'+n+' 个单号待复核');
+  set('banner',demo?'0002 少收 20 元，0003 多收 20 元。按单号检查，才能看见被抵消的差额。':'已按所选列核对。优先检查缺失记录，再确认同号多行的原因。');
+  set('sumA','¥'+money(x));set('sumB','¥'+money(y));set('net',money(y-x,true)+' 元');
+  set('ca','订单表 · '+a.rows.length+' 行');set('cb','结算表 · '+b.rows.length+' 行');
+  set('balance',x===y?'总额一致':'总额不一致');
+  set('count',n+' / '+r.items.length);
+  set('breakdown','金额差 '+r.diff+' · 缺失 '+r.missing+' · 多行 '+r.multi);
+  $('upload').open=false;$('report').hidden=false;render();
+}
+function demo(){
+  state.rev++;state.a=null;state.b=null;$('run').disabled=true;
+  for(const s of ['a','b']){$('f'+s).value='';$('k'+s).replaceChildren();$('m'+s).replaceChildren()}
+  show(readTable(demoA),readTable(demoB),[0,1,0,1],true);
+}
+function refresh(){
+  $('run').disabled=!(state.a&&state.b);
+  set('error',[state.issueA,state.issueB].filter(Boolean).join('　'));
+}
+for(const s of ['a','b']){
+  const f=$('f'+s), key=$('k'+s), amt=$('m'+s), issue=s==='a'?'issueA':'issueB';
+  for(const select of [key,amt])select.onchange=()=>{clearReport();refresh()};
+  f.onchange=async()=>{
+    clearReport();const file=f.files[0], rev=state.rev;
+    state[s]=null;state[issue]='';key.replaceChildren();amt.replaceChildren();refresh();
+    if(!file)return;
+    try{
+      if(file.size>2000000)throw Error('文件超过 2 MB。');
+      const raw=await file.arrayBuffer();
+      if(rev!==state.rev||file!==f.files[0])return;
+      let text;
+      try{text=new TextDecoder('utf-8',{fatal:true}).decode(raw)}catch{throw Error('请另存为 UTF-8 编码。')}
+      const t=readTable(text);state[s]=t;
+      for(const sel of [key,amt])t.header.forEach((h,i)=>sel.add(new Option(h,i)));
+      const i=t.header.findIndex(h=>/订单号|单号|编号|order.?id/i.test(h));
+      const j=t.header.findIndex(h=>/金额|应收|实收|amount/i.test(h));
+      key.value=String(i>=0?i:0);amt.value=String(j>=0?j:key.value==='0'?1:0);
+    } catch(e) {
+      if(rev!==state.rev||file!==f.files[0])return;
+      state[issue]=(s==='a'?'订单表 · ':'结算表 · ')+e.message;
+    }
+    refresh();
+  };
+}
+$('run').onclick=()=>{
+  clearReport();
+  try{show(state.a,state.b,['ka','ma','kb','mb'].map(x=>Number($(x).value)),false)}
+  catch(e){set('error',e.message)}
+};
+$('choose').onclick=()=>{$('upload').open=true;$('fa').focus()};
+$('demo').onclick=()=>{state.issueA=state.issueB='';demo()};
+$('only').onclick=()=>{state.only=true;render()};
+$('all').onclick=()=>{state.only=false;render()};
+$('query').oninput=render;
+$('save').onclick=()=>{if(state.rows.length)download(reportText(state.rows),'逐单核对-'+(state.only?'待复核':'明细')+'.csv')};
+$('sampleFiles').textContent='下载订单示例';
+const second=document.createElement('button');second.textContent='下载结算示例';$('sampleFiles').after(second);
+$('sampleFiles').onclick=()=>download(demoA,'订单示例.csv');
+second.onclick=()=>download(demoB,'结算示例.csv');
+demo();
+</script>
+</html>
