@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Order check | Offline CSV comparison</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f3f5f2;--ink:#183b36;--muted:#546b66;--line:#dce5e0;--accent:#006855;--warn:#a3451b;--font:system-ui,"Microsoft YaHei",sans-serif}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 var(--font)}
+main{max-width:1136px;margin:auto;padding:0 32px 48px}
+header,nav,.between,.tools,.group,.choices,summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.between,nav{justify-content:space-between}
+header{padding:24px 0;border-bottom:1px solid #cad7d1;margin-bottom:28px}
+.brand{font-weight:750;letter-spacing:-.01em;font-size:20px}
+.logo{display:inline-flex;width:34px;height:34px;align-items:center;justify-content:center;vertical-align:middle;background:var(--accent);color:white;border-radius:10px;margin-right:10px}
+small,.sub,footer{font-size:13px;color:var(--muted)}
+small{font-weight:500;letter-spacing:0}
+.lock{color:var(--accent);font-size:14px;display:flex;gap:6px;align-items:center}
+svg{vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:clamp(25px,3.2vw,36px);line-height:1.3;letter-spacing:-.02em;margin:4px 0 7px}
+h2{font-size:19px;margin:0}
+p{margin:5px 0 12px}
+.kicker{font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.09em}
+button,.btn,select,input{color:inherit;font:inherit}
+button,.btn{padding:8px 15px;border-radius:9px;border:1px solid #c7d5ce;background:#fff;cursor:pointer;font-weight:550;font-size:14px}
+button:hover,.btn:hover{background:#e8f1ec}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e6a238;outline-offset:2px}
+.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.primary:hover{background:#004c41}
+button:disabled{opacity:.55;cursor:default}
+#banner{font-size:15px;color:var(--muted);margin:0}
+section,details{background:white;border:1px solid var(--line);border-radius:16px;margin-top:20px}
+details{padding:14px 21px}
+summary{cursor:pointer;font-size:15px;font-weight:600;justify-content:space-between;list-style:none}
+summary:after{content:'＋';color:var(--accent);font-size:20px}
+details[open] summary:after{content:'−'}
+summary::-webkit-details-marker{display:none}
+#inputs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0}
+fieldset{min-width:0;padding:14px;border:1px solid var(--line);border-radius:10px}
+legend{font-weight:600}
+input[type=file]{width:100%;font-size:14px}
+input[type=file]::file-selector-button{border:0;border-radius:7px;padding:7px 10px;margin-right:12px;background:#e9f3ef;color:var(--accent);font:inherit;cursor:pointer}
+.choices{margin-top:12px}
+.choices label{flex:1;min-width:100px;font-size:13px}
+select,input[type=search]{padding:7px;border:1px solid #c8d6ce;border-radius:7px;background:white}
+select{display:block;width:100%}
+#error{color:#9d3512;font-weight:600;margin-top:10px}
+#error:empty{display:none}
+#stats{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;overflow:hidden;background:#103f38;color:white;border:0}
+#stats>div{padding:21px 24px;min-width:0;border-right:1px solid #ffffff20}
+#stats>div:last-child{border:0;background:#1e534a}
+#stats b{display:block;font:600 clamp(24px,3vw,33px)/1.55 var(--font);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#stats small{display:block;color:#c0d8d1;overflow-wrap:anywhere}
+#stats strong{color:#ffe2a8;font-weight:650}
+#panel{overflow:hidden}
+nav{padding:19px 22px 15px}
+.group{gap:4px}
+.tabs{border-radius:9px;background:var(--paper);padding:3px}
+.tabs button{border:0;background:none;font-size:13px;padding:6px 12px;color:var(--muted)}
+.tabs button[aria-pressed=true]{background:white;color:var(--ink);box-shadow:0 1px 4px #0002}
+input[type=search]{min-width:0;width:152px;font-size:14px}
+.tablebox{overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:13px 16px;border-block:1px solid #e6ebe7}
+th{background:#f9faf8;font-size:13px;font-weight:500;color:var(--muted)}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+td:first-child,th:first-child{padding-left:22px}
+td:last-child,th:last-child{padding-right:22px}
+td:first-child{font-family:Consolas,monospace;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere;max-width:235px}
+tbody tr:hover{background:#f9fcf9}
+.flag{padding:4px 9px;border-radius:6px;font-size:13px;font-weight:600;background:#fff0e4;color:var(--warn)}
+.same{background:#e1f3ea;color:#116047}
+.review{background:#edeefa;color:#514882}
+.diff{font-weight:650;color:var(--warn)}
+#note{padding:13px 22px 16px;font-size:13px;color:var(--muted);background:#fcfdfc}
+footer{margin:20px 2px}
+footer p{margin:3px 0}
+[hidden]{display:none!important}
+@media(max-width:800px){main{padding:0 16px 28px}header{margin-bottom:18px;padding:16px 0}#stats{grid-template-columns:1fr 1fr}#stats>div{padding:15px 18px;border-bottom:1px solid #ffffff20}#inputs{grid-template-columns:1fr}nav{padding:14px}th,td{padding:10px 12px}h1{margin-top:8px}.tools{gap:8px}.brand small{display:none}summary small{display:none}#query{width:100%}.tools{width:100%}.tablebox{max-height:480px}}
+@media print{body,main{background:white;margin:0;padding:0}details,.tools,button,.lock{display:none}#stats,#stats>div:last-child{background:white;color:#222}#stats small,#stats strong{color:#222}#stats>div{padding:10px}#stats b{font-size:19px}td,th{font-size:11px;padding:5px}tr{break-inside:avoid}.tablebox{overflow:visible;max-height:none}}
+.steps{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:15px}
+.steps button{font-size:13px;border-radius:20px;background:none;padding:6px 12px;font-weight:500}
+.steps button:hover{background:#e4eeea}
+.steps button[aria-pressed=true]{background:#d9ede6;color:#075545;border-color:#87b6a7;font-weight:650}
+.steps .step-label{font-size:13px;color:var(--muted);margin-right:5px}
+#stats>div{padding:19px 21px}
+#banner{max-width:700px}
+.kicker{text-transform:uppercase;font-size:12px;letter-spacing:.12em}
+#stats small {line-height:1.4}
+.dataHelp{font-size:13px;max-width:720px}
+@media(max-width:800px){#stats>div{padding:13px 12px}#stats>div>span{font-size:13px}#stats small{font-size:12px}.step-label{width:100%}.steps{display:grid;grid-template-columns:1fr 1fr}.steps .step-label{grid-column:1/-1}.steps button{text-align:left;padding:8px 10px;border-radius:8px}.brand{font-size:18px}.lock{font-size:12px}.choices{gap:6px}.tools>.tabs{flex-grow:1}.tools input{order:2}nav{gap:8px}#stats b{font-size:22px}#banner{font-size:14px}.tools{gap:4px}#save{font-size:13px;padding:7px 10px}#rows td{font-size:13px}#panel{margin-top:12px}details{padding:12px}#stats{margin-top:13px} .sub, #error{overflow-wrap:anywhere}}
+</style>
+<main>
+<header>
+<div class="brand"><span class="logo"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6 2.6 2.6L11 4m3 3h6M4 15l2.6 2.6L11 13m3 3h6"/></svg></span>Order check <small>CSV comparison</small></div>
+<div class="lock"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>Works offline</div>
+</header>
+<div class="between">
+<div aria-live="polite"><div class="kicker" id="tag">Sample data</div><h1 id="headline">Check payments against orders</h1><p id="banner">Loading sample…</p></div>
+<div class="group"><button id="demo">Reset demo</button><button class="primary" id="choose">Open two files</button></div>
+</div>
+<div id="tour" class="steps" role="group" aria-label="Try four versions of the sample">
+<span class="step-label">Change the sample only</span>
+<button data-step="0" aria-pressed="true">1. Original</button>
+<button data-step="1" aria-pressed="false">2. Align IDs</button>
+<button data-step="2" aria-pressed="false">3. Fix amounts</button>
+<button data-step="3" aria-pressed="false">4. Combine split</button>
+</div>
+<details id="upload">
+<summary><span>Choose the ID and amount in each table. <small>UTF-8 CSV or TSV</small></span></summary>
+<p class="sub">Use one currency and period. Keep IDs as text to preserve leading zeros. Include unique headers, then up to 10,000 rows, 120 columns and 2 MB per file.<br>Use a decimal point, up to two decimal places and no currency symbols. Commas group thousands. In CSV, quote amounts with commas. Use negative numbers for refunds.</p>
+<div id="inputs">
+<fieldset><legend>A. Orders</legend><input type="file" id="fa" aria-label="Order file" accept=".csv,.tsv,.txt"><div class="choices"><label>Order ID<select id="ka"></select></label><label>Expected<select id="ma"></select></label></div></fieldset>
+<fieldset><legend>B. Settlements</legend><input type="file" id="fb" aria-label="Settlement file" accept=".csv,.tsv,.txt"><div class="choices"><label>Reference ID<select id="kb"></select></label><label>Received<select id="mb"></select></label></div></fieldset>
+</div>
+<div class="between"><button id="sampleFiles">Sample orders</button><button class="primary" disabled id="run">Compare files</button></div>
+<div role="alert" id="error"></div>
+</details>
+<div id="report" hidden>
+<section id="stats" aria-label="Summary">
+<div><span>Expected</span><b id="sumA"></b><small id="ca"></small></div>
+<div><span>Received</span><b id="sumB"></b><small id="cb"></small></div>
+<div><span>Net difference</span><b id="net"></b><small id="balance"></small></div>
+<div><span>IDs to review</span><b><strong id="count"></strong></b><small id="breakdown"></small></div>
+</section>
+<section id="panel">
+<nav><h2>Order details</h2><div class="tools">
+<div class="group tabs" aria-label="Filter results"><button id="only" aria-pressed="true">Review</button><button id="all" aria-pressed="false">All</button></div>
+<input type="search" id="query" aria-label="Find an ID" placeholder="Find an ID">
+<button id="save" class="primary">Export results</button>
+</div></nav>
+<div class="tablebox" tabindex="0" role="region" aria-label="Results, scroll sideways for line numbers">
+<table><thead><tr><th>Order ID</th><th>Result</th><th>Expected</th><th>Received</th><th>Delta</th><th>Order lines</th><th>Settlement lines</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+<div id="note" aria-live="polite"></div>
+</section>
+</div>
+<footer><p>Delta is received minus expected. Counts can overlap. IDs are case-sensitive. Spaces at the ends are ignored. A missing side counts as zero only when calculating the delta. Repeated IDs are summed and flagged.</p>
+<p>Line numbers start at 1 and include the header. Review flags against your records before acting. This page makes no network requests. Exports contain order IDs. Keep them private.</p></footer>
+<noscript>Open this file in a browser with JavaScript enabled.</noscript>
+</main>
+<script id="engine">
+'use strict';
+const demoA = 'order_id,expected_amount\n0001,119.80\n0002,89.00\n0003,112.50\n0004,49.90\n0006,20.00\n0006,30.00\n0007,-19.90\n0008,66.70';
+const demoB = 'reference_id,received_amount\n0001,119.80\n0003,132.50\n0002,69.00\n0005,49.90\n0006,50.00\n0007,-19.90\n0008,66.70';
+function example(step=0) {
+  if(![0,1,2,3].includes(step))throw Error('Unknown example');
+  const a=step<3?demoA:demoA.replace('0006,20.00\n0006,30.00','0006,50.00');
+  let b=demoB;
+  if(step>=1)b=b.replace('0005,49.90','0004,49.90');
+  if(step>=2)b=b.replace('0002,69.00','0002,89.00').replace('0003,132.50','0003,112.50');
+  return [a,b];
+}
+function readTable(input) {
+  const s=input.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+  if (s.includes('\0')) throw Error('Save the file as UTF-8 text.');
+  let sep=',', quote=false;
+  for (let i=0;i<s.length;i++){
+    if(s[i]==='"')quote=!quote;
+    if(!quote && s[i]==='\n')break;
+    if(!quote && (s[i]===','||s[i]==='\t')){sep=s[i];break}
+  }
+  const rows=[];
+  let data=[],cell='',state=0,line=1,start=1;
+  function endCell(){
+    data.push(cell);
+    if(data.length>120)throw Error('Only 120 columns are supported.');
+    cell='';state=0;
+  }
+  function endRow(){
+    endCell();
+    if(data.length!==1 || data[0].trim()!==''){
+      if(rows.length && data.length!==rows[0].data.length)throw Error('Line '+start+' has a different number of fields from the header.');
+      rows.push({data,line:start});
+      if(rows.length>10001)throw Error('Split the file into tables of up to 10,000 data rows.');
+    }
+    data=[];start=++line;
+  }
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(state===1){
+      if(c==='"'){
+        if(s[i+1]==='"'){cell+='"';i++}else state=2;
+      }else{if(c==='\n')line++;cell+=c}
+    }else if(c===sep)endCell();
+    else if(c==='\n')endRow();
+    else if(state===2)throw Error('Extra text after closing quote at line '+line+'.');
+    else if(c==='"'){
+      if(cell.length)throw Error('Unexpected quote at line '+line+'.');
+      state=1;
+    }else cell+=c;
+  }
+  if(state===1)throw Error('Unclosed quote at line '+start+'.');
+  if(cell.length || data.length || state===2)endRow();
+  if(rows.length<2 || rows[0].data.length<2)throw Error('Include at least two named columns and one data row.');
+  const header=rows.shift().data.map(x=>x.trim());
+  if(header.some(x=>!x||x.length>100)||new Set(header).size!==header.length)throw Error('Headers must be unique, nonempty and no longer than 100 characters.');
+  return {header,rows};
+}
+function cents(value,where='Amount'){
+  const clean=value.trim();
+  const m=/^([+-]?)(\d{1,12}|\d{1,3}(?:,\d{3}){1,3})(?:\.(\d{1,2}))?$/.exec(clean);
+  if(!m)throw Error(where+' requires an amount with up to 12 digits before the decimal point and at most 2 after.');
+  return (m[1]==='-'?-1n:1n)*(BigInt(m[2].replaceAll(',',''))*100n+BigInt((m[3]||'').padEnd(2,'0')));
+}
+function money(v,sign=false){
+  const a=v<0n?-v:v;
+  return (v<0n?'-':sign&&v>0n?'+':'')+String(a/100n)+'.'+String(a%100n).padStart(2,'0');
+}
+function reconcile(left,right,cols=[0,1,0,1]){
+  const map=new Map(), total=[0n,0n];
+  [left,right].forEach((table,side)=>{
+    const key=cols[2*side], amount=cols[2*side+1], source=side?'Settlements':'Orders';
+    if(key===amount||![key,amount].every(x=>Number.isInteger(x)&&x>=0&&x<table.header.length))throw Error(source+' needs different columns for the ID and the amount.');
+    for(const {data,line} of table.rows){
+      const id=data[key].trim(), where=source+', line '+line;
+      if(!id||id.length>100||/[\x00-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/u.test(id))throw Error(where+' needs an ID of up to 100 characters without control marks.');
+      if(/^[+-]?\d+(\.\d+)?e[+-]?\d+$/i.test(id))throw Error(where+' looks like scientific notation. Export the original ID as text.');
+      const n=cents(data[amount],where);
+      if(!map.has(id))map.set(id,{id,v:[0n,0n],lines:[[],[]]});
+      const entry=map.get(id);
+      entry.v[side]+=n;entry.lines[side].push(line);total[side]+=n;
+    }
+  });
+  let missing=0,multi=0,diff=0;
+  const items=Array.from(map.values(),e=>{
+    const [a,b]=e.lines, delta=e.v[1]-e.v[0], labels=[];
+    if(!a.length||!b.length){labels.push(a.length?'Orders only':'Settlements only');missing++}
+    else if(delta!==0n){labels.push(delta>0n?'Over':'Short');diff++}
+    if(a.length>1||b.length>1){labels.push('Multiple lines');multi++}
+    return {...e,delta,review:labels.length>0,label:labels.join(' · ')||'Match'};
+  });
+  return {items,total,diff,missing,multi,count:items.filter(e=>e.review).length};
+}
+function reportText(data){
+  const quote=v=>'"'+String(v).replaceAll('"','""')+'"';
+  const rows=[['Order ID (text)','Result','Expected','Received','Delta','Order lines','Settlement lines']];
+  for(const e of data){
+    // Excel-style text marker preserves the ID as data, including formula-like input.
+    rows.push(["'"+e.id,e.label,...e.v.map((n,i)=>e.lines[i].length?money(n):''),money(e.delta),...e.lines.map(a=>a.join(' / '))]);
+  }
+  return rows.map(r=>r.map(quote).join(',')).join('\r\n');
+}
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), set=(id,s)=>$(id).textContent=s;
+const state={a:null,b:null,rev:0,only:true,rows:[],result:null};
+function download(data,file){
+  const blob=new Blob(['\uFEFF',data],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),12000);
+}
+function clearReport(){
+  $('tour').hidden=true;
+  state.rows=[];state.result=null;$('report').hidden=true;$('rows').replaceChildren();
+  set('tag','Your files');set('headline','Check the columns in both files');set('banner','Select the ID and amount for each file and run a new comparison.');
+  set('error','');
+}
+function render(){
+  const q=$('query').value.trim(), res=state.result;
+  if(!res)return;
+  state.rows=res.items.filter(e=>(!state.only||e.review)&&e.id.includes(q));
+  $('only').setAttribute('aria-pressed',String(state.only));$('all').setAttribute('aria-pressed',String(!state.only));
+  const out=document.createDocumentFragment();
+  for(const e of state.rows.slice(0,150)){
+    const tr=document.createElement('tr');
+    const values=[e.id,e.label,...e.v.map((v,i)=>e.lines[i].length?money(v):'—'),money(e.delta,true),...e.lines.map(x=>x.join(', ')||'—')];
+    values.forEach((v,i)=>{
+      const td=document.createElement('td');
+      if(i===1){
+        const flag=document.createElement('span');
+        flag.className='flag '+(!e.review?'same':e.delta===0n?'review':'');
+        flag.textContent=v;td.append(flag);
+      }else if(i>=5&&v.length>20){
+        td.textContent=v.slice(0,17)+'…';td.title=v;
+      }else td.textContent=v;
+      if(i===4&&e.delta!==0n)td.className='diff';
+      tr.append(td);
+    });
+    out.append(tr);
+  }
+  $('rows').replaceChildren(out);$('save').disabled=!state.rows.length;
+  set('note',state.rows.length?state.rows.length+' ID'+(state.rows.length===1?'':'s')+(state.rows.length>150?' (first 150 shown)':'')+'. The CSV includes all filtered rows. Each ID has a leading apostrophe to help keep it as text.':'No records shown. Select All or clear your search.');
+}
+const notes=[
+  'Order 0002 is short by 20.00. Order 0003 is over by the same amount. The two errors cancel in the total.',
+  'In this example the settlement reference was entered as 0005 instead of 0004. The totals stay at 468.00.',
+  'The two amounts now match. Order 0006 still has two lines, 20.00 and 30.00, against one settlement of 50.00.',
+  'With one line for 0006, each ID now has one matching payment. Your own files are never edited.'
+];
+function show(a,b,cols,demo,step=0){
+  $('tour').hidden=!demo;
+  document.querySelectorAll('#tour button').forEach(el=>el.setAttribute('aria-pressed',String(Number(el.dataset.step)===step)));
+  const r=reconcile(a,b,cols), [x,y]=r.total, n=r.count;
+  state.result=r;state.only=n>0;$('query').value='';set('error','');
+  set('tag',demo?'Demo with fictional orders':'Your files');
+  set('headline',n===0?'Every order matches':(x===y?'Totals match, but ':'Totals differ, ')+n+(n===1?' ID needs review':' IDs need review'));
+  set('banner',demo?notes[step]:'Review missing IDs, differences and multiple lines in the original files.');
+  set('sumA',money(x));set('sumB',money(y));set('net',money(y-x,true));
+  set('ca',a.rows.length+(a.rows.length===1?' order row':' order rows'));set('cb',b.rows.length+(b.rows.length===1?' settlement row':' settlement rows'));
+  set('balance',x===y?'Same total':'Different totals');
+  set('count',n+' of '+r.items.length);
+  set('breakdown',r.diff+' unequal / '+r.missing+' missing / '+r.multi+' multi-line');
+  $('upload').open=false;$('report').hidden=false;render();
+}
+function demo(step=0){
+  state.issueA=state.issueB='';
+  state.rev++;state.a=null;state.b=null;$('run').disabled=true;
+  for(const s of ['a','b']){$('f'+s).value='';$('k'+s).replaceChildren();$('m'+s).replaceChildren()}
+  const [a,b]=example(step);
+  show(readTable(a),readTable(b),[0,1,0,1],true,step);
+}
+function refresh(){
+  $('run').disabled=!(state.a&&state.b);
+  set('error',[state.issueA,state.issueB].filter(Boolean).join(' '));
+}
+for(const s of ['a','b']){
+  const f=$('f'+s), key=$('k'+s), amt=$('m'+s), issue=s==='a'?'issueA':'issueB';
+  for(const select of [key,amt])select.onchange=()=>{clearReport();refresh()};
+  f.onchange=async()=>{
+    clearReport();const file=f.files[0], rev=state.rev;
+    state[s]=null;state[issue]='';key.replaceChildren();amt.replaceChildren();refresh();
+    if(!file)return;
+    try{
+      if(file.size>2000000)throw Error('File exceeds 2 MB.');
+      const raw=await file.arrayBuffer();
+      if(rev!==state.rev||file!==f.files[0])return;
+      let text;
+      try{text=new TextDecoder('utf-8',{fatal:true}).decode(raw)}catch{throw Error('Save the file as UTF-8.')}
+      const t=readTable(text);state[s]=t;
+      for(const sel of [key,amt])t.header.forEach((h,i)=>sel.add(new Option(h,i)));
+      const i=t.header.findIndex(h=>/^(order.?id|reference.?id|id)$|订单号|单号|编号/i.test(h));
+      const j=t.header.findIndex(h=>/amount|expected|received|金额|应收|实收/i.test(h));
+      key.value=String(i>=0?i:0);amt.value=String(j>=0?j:key.value==='0'?1:0);
+    } catch(e) {
+      if(rev!==state.rev||file!==f.files[0])return;
+      state[issue]=(s==='a'?'Orders. ':'Settlements. ')+e.message;
+    }
+    refresh();
+  };
+}
+$('run').onclick=()=>{
+  clearReport();
+  try{show(state.a,state.b,['ka','ma','kb','mb'].map(x=>Number($(x).value)),false)}
+  catch(e){set('error',e.message)}
+};
+$('choose').onclick=()=>{$('upload').open=true;$('fa').focus()};
+$('demo').onclick=()=>demo();
+document.querySelectorAll('#tour button').forEach(el=>el.onclick=()=>{if(!$('tour').hidden)demo(Number(el.dataset.step))});
+$('only').onclick=()=>{state.only=true;render()};
+$('all').onclick=()=>{state.only=false;render()};
+$('query').oninput=render;
+$('save').onclick=()=>{if(state.rows.length)download(reportText(state.rows),'comparison-'+(state.only?'review':'all')+'.csv')};
+$('sampleFiles').textContent='Original orders';
+const second=document.createElement('button');second.textContent='Original settlements';$('sampleFiles').after(second);
+$('sampleFiles').onclick=()=>download(demoA,'demo-orders.csv');
+second.onclick=()=>download(demoB,'demo-settlements.csv');
+demo();
+</script>
+</html>

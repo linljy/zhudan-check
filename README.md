@@ -1,6 +1,6 @@
 # 逐单核对
 
-[English](#english) · Offline order reconciliation with two CSV files
+[English instructions](#english) · [English offline tool](./order-check.html)
 
 两张表各有 **468.00 元**，账就平了吗？把实收少 20 元的一单和多 20 元的一单相加，差额恰好是零。这个单文件工具按订单号核对两张表，列出差异、缺失和需检查的同号多行，并保留来源行号。
 
@@ -35,11 +35,12 @@
 
 Both files total **CNY 468.00**, yet **5 of 8 order IDs** need review. Order `0002` is short CNY 20 and `0003` is over by the same amount. Orders `0004` and `0005` each appear in only one file. Two entries for `0006` add up correctly but still need a check.
 
-1. Open [逐单核对.html](./逐单核对.html) on GitHub, select **Download raw file**, and open the saved file in Edge or Chrome. The demo runs offline and uses fictional data.
-2. Choose **全部** (All) and search for `0007`. You should see −19.90 on both sides, from lines 8 and 7. The header counts as line 1.
-3. Choose **导入两张表** (Import), load [orders.csv](./orders.csv) and [settlements.csv](./settlements.csv), and confirm the ID and amount columns. Select **开始核对** (Compare). **导出筛选结果** exports only the rows that match the current filter.
+1. Open [order-check.html](./order-check.html) on GitHub. Select **Download raw file** and open the saved file in Edge or Chrome. The tool runs offline with no sign-in.
+2. Try **Align IDs**, **Fix amounts**, then **Combine split**. The number of IDs needing review falls from **5 → 3 → 1 → 0** while both totals stay at **468.00**. These buttons switch between fictional examples. They never change your files.
+3. Choose **Reset demo**, select **All** and search for `0007`. Both sides show a refund of 19.90, from lines 8 and 7. The header counts as line 1. **Export results** saves just the filtered rows.
+4. To try imports, choose **Open two files** and download **Original orders** and **Original settlements**. Load both files, check the ID and amount columns, then select **Compare files**. The sample files [orders.csv](./orders.csv) and [settlements.csv](./settlements.csv) in this repository use Chinese headers with the same data.
 
-The interface is in Chinese. Use UTF-8 CSV or TSV files with headers, up to 2 MB, 10,000 data rows and 120 columns per file. Keep IDs as text so leading zeros survive. Amounts use integer cents.
+Use one currency and one reporting period per comparison. Each file must be UTF-8 CSV or TSV with unique headers, up to 2 MB, 10,000 data rows and 120 columns. Keep IDs as text to preserve leading zeros. Use a decimal point and up to two decimal places. Leave out currency symbols. Amounts are compared in integer cents.
 
 For a custom import format or refund rule, [open an issue](https://github.com/linljy/zhudan-check/issues/new) with invented rows and the result you expect. Keep real statements, contact details, credentials and payment information private.
 
