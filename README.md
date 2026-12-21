@@ -1,5 +1,7 @@
 # 逐单核对
 
+[English](#english) · Offline order reconciliation with two CSV files
+
 两张表各有 **468.00 元**，账就平了吗？把实收少 20 元的一单和多 20 元的一单相加，差额恰好是零。这个单文件工具按订单号核对两张表，列出差异、缺失和需检查的同号多行，并保留来源行号。
 
 ## 一分钟试用
@@ -28,6 +30,18 @@
 - 金额以人民币元计，支持负数、千分位和最多两位小数。CSV 中含逗号的单元格需用双引号包裹。金额转成整数分计算，空值和格式错误会提示重查。
 - 同号多行先合计并强制标记。单边缺失参与差额计算时记作零，明细保留缺失标记。差额为实收减应收。多行标记可与其他异常并存，待复核总数按单号去重。
 - 工具不发网络请求，不用外部库或浏览器持久存储。导出的 CSV 会保存在你的设备上，单号前增加英文单引号以降低被当成公式的风险。请妥善保管导出结果。
+
+## English
+
+Both files total **CNY 468.00**, yet **5 of 8 order IDs** need review. Order `0002` is short CNY 20 and `0003` is over by the same amount. Orders `0004` and `0005` each appear in only one file. Two entries for `0006` add up correctly but still need a check.
+
+1. Open [逐单核对.html](./逐单核对.html) on GitHub, select **Download raw file**, and open the saved file in Edge or Chrome. The demo runs offline and uses fictional data.
+2. Choose **全部** (All) and search for `0007`. You should see −19.90 on both sides, from lines 8 and 7. The header counts as line 1.
+3. Choose **导入两张表** (Import), load [orders.csv](./orders.csv) and [settlements.csv](./settlements.csv), and confirm the ID and amount columns. Select **开始核对** (Compare). **导出筛选结果** exports only the rows that match the current filter.
+
+The interface is in Chinese. Use UTF-8 CSV or TSV files with headers, up to 2 MB, 10,000 data rows and 120 columns per file. Keep IDs as text so leading zeros survive. Amounts use integer cents.
+
+For a custom import format or refund rule, [open an issue](https://github.com/linljy/zhudan-check/issues/new) with invented rows and the result you expect. Keep real statements, contact details, credentials and payment information private.
 
 ## 反馈与适配
 
